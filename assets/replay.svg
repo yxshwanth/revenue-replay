@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="338" viewBox="0 0 1160 338" role="img" aria-labelledby="title desc">
+<title id="title">Case C. A late file hid a real decline.</title>
+<desc id="desc">At 08:00, the report showed $80,000 against $100,000. Recovering West added $12,000. At 08:35 the 140 duplicate events had no further effect.</desc>
+<rect width="1160" height="338" rx="22" fill="#132832"/>
+<g font-family="Arial, sans-serif">
+<text x="46" y="52" fill="#CAFA85" font-size="17" font-weight="700" letter-spacing="1.6">REVENUE REPLAY     /     CASE C</text>
+<text text-anchor="end" x="1114" y="52" fill="#d2dce4" font-size="17">Synthetic data   ·   Prior Friday $100,000</text>
+<path d="M46 79 H1114 M389 110 V288 M763 110 V288" stroke="#405563" stroke-width="1"/>
+<g font-size="19" font-weight="bold" fill="#dee9f1">
+<text x="46" y="137">08:00    /    HOLD</text>
+<text x="425" y="137">08:30    /    RELEASE</text>
+<text x="799" y="137">08:35    /    REPLAY</text></g>
+<g font-size="60" font-weight="bold" letter-spacing="-2">
+<text x="44" y="213" fill="#ffdfad">$80,000</text>
+<text x="422" y="213" fill="#cafa85">$92,000</text>
+<text x="796" y="213" fill="#cafa85">$92,000</text></g>
+<g font-size="20" fill="#e2ecf3">
+<text x="46" y="256">West is missing.</text><text x="46" y="286">The 20% drop is provisional.</text>
+<text x="425" y="256">The file restores $12,000.</text><text x="425" y="286">An 8% drop remains.</text>
+<text x="799" y="256">140 events arrive twice.</text><text x="799" y="286">The total stays the same.</text></g></g>
+</svg>

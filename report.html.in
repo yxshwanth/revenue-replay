@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Revenue Replay · Is the 20% drop real?</title>
+<meta name="description" content="An interactive demo of a data pipeline that decides whether a revenue number is safe to publish. Synthetic data.">
+<style>
+__FONTS__
+:root{--bg:#fff;--tint:#f1f2f4;--ink:#0b0b0c;--mute:#55565c;--hair:#d7d8dc;
+--lime:#c8ff2e;--lime-bg:#efffbf;--lime-ink:#1d2b00;--red:#ff3d1f;--red-bg:#ffd9d0;--red-ink:#7a1200;--blue:#2433ff;
+--night:#0b0b0c;--night2:#151517;--nline:#2c2c31;--nmute:#a3a3ab;
+--f:'Replay Cut',ui-monospace,'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;--mono:var(--f);--serif:var(--f)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.65 var(--f);-webkit-font-smoothing:antialiased}
+b,strong{font-weight:600}h1,h2,h3,p,ol,ul,figure{margin:0}ol,ul{padding:0;list-style:none}
+h1,h2,h3{font-weight:800;letter-spacing:-.035em}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1160px;margin:auto;padding:0 28px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:8px 12px;z-index:50;border:2px solid var(--ink)}
+.kicker{display:inline-block;color:var(--mute)!important;font:600 11.5px/1.5 var(--f);letter-spacing:.14em;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 22px;border:2px solid var(--ink);border-radius:6px;font:600 15px var(--f);background:#fff;color:var(--ink);transition:transform .12s,box-shadow .12s;text-decoration:none}
+.btn:hover{background:var(--tint)}.btn.primary:hover{background:#b6ec1f}.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--lime)}
+.link{font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.link:hover{background:var(--lime)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:2px solid var(--ink)}
+.bar{height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;font:800 17px var(--f);letter-spacing:-.03em}
+.mark{display:inline-flex;align-items:flex-end;gap:3px;height:22px}.mark i{width:6px;background:var(--ink)}.mark i:nth-child(1){height:100%}.mark i:nth-child(2){height:62%;background:var(--red)}.mark i:nth-child(3){height:82%;background:var(--lime);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.top nav{display:flex;gap:4px}.top nav a{padding:6px 12px;border:2px solid transparent;border-radius:5px;font:600 12.5px var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-decoration:none}
+.top nav a:hover{color:var(--ink);border-color:var(--ink)}.top nav a[aria-current=true]{background:var(--lime);color:var(--ink);border-color:var(--ink)}
+
+/* hero */
+.hero{padding:68px 0 48px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background-image:linear-gradient(var(--hair) 1px,transparent 1px),linear-gradient(90deg,var(--hair) 1px,transparent 1px);background-size:36px 36px;opacity:.55;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.hero>.wrap{position:relative}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:56px;align-items:center}
+h1{font:800 clamp(32px,4.7vw,60px)/1.05 var(--f);letter-spacing:-.045em;margin:20px 0 24px}
+h1 em{font-style:italic;font-weight:400;letter-spacing:-.03em}
+.lead{font-size:17px;line-height:1.7;color:#26272b;max-width:34em}
+.cta{display:flex;gap:16px;flex-wrap:wrap;margin:32px 0 16px}.small{font-size:13.5px;color:var(--mute)}
+/* sections */
+section{padding:84px 0}.sec-head{max-width:46em;margin-bottom:34px}.sec-head h2{font:800 clamp(28px,3.9vw,46px)/1.05 var(--f);letter-spacing:-.045em;margin:16px 0 14px}.sec-head p{color:#33343a;font-size:16.5px}
+
+/* under the hood */
+.how{background:var(--night);color:#e9e9ec;padding:96px 0}.how .kicker{color:var(--nmute)!important}.how .sec-head p{color:#b8b8c0}.how h2{color:#fff}
+.follow{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;margin-bottom:22px;color:var(--nmute);font-size:13.5px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}.pills button{padding:5px 12px;border-radius:4px;border:2px solid var(--nline);font:600 12.5px var(--f);color:#d6d6dc}.pills button:hover{border-color:#8a8a93}
+.pills button[aria-pressed=true]{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;margin-bottom:22px}
+.node{position:relative;text-align:left;border:2px solid var(--nline);background:var(--night2);border-radius:8px;padding:16px 14px 16px;display:flex;flex-direction:column;gap:4px;transition:border-color .2s,transform .2s;min-height:178px}
+.node:hover{border-color:#8a8a93;transform:translateY(-2px)}
+.node:not(:last-child)::after{content:'';position:absolute;right:-28px;top:50%;width:28px;height:2px;background:repeating-linear-gradient(90deg,#6a6a73 0 5px,transparent 5px 9px)}
+.node .v{font:800 19px var(--f);letter-spacing:-.04em;color:#fff}.node code{font:600 10.5px var(--f);color:var(--nmute);overflow-wrap:anywhere}
+.node .big{font:800 21px/1.15 var(--f);letter-spacing:-.045em;margin-top:auto;padding-top:10px}.node .sub{font-size:12px;line-height:1.5;color:#a9a9b2}
+.node[aria-pressed=true]{border-color:var(--lime);background:#1b1c14}
+.node.stop .big{color:#ff7a62}.node.go .big{color:var(--lime)}
+.detail{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);border:2px solid var(--nline);border-radius:10px;overflow:hidden;background:var(--night2)}
+.plain{padding:24px 24px 22px;border-right:2px solid var(--nline);display:flex;flex-direction:column;gap:12px}
+.plain h3{font:800 22px/1.15 var(--f);letter-spacing:-.045em;color:#fff}.plain p{color:#c9c9d0;font-size:14px}.plain .tags{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--nmute)}.plain .tags code{font:600 11.5px var(--f);color:var(--lime)}
+.plain .dl{margin-top:auto;font-size:12.5px;color:#e9e9ec;font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-align:left}.plain .dl:hover{color:var(--lime)}
+.code{min-width:0}.code .file{padding:13px 20px;border-bottom:2px solid var(--nline);font:600 11.5px var(--f);color:var(--nmute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+pre.sql{margin:0;padding:12px 0;max-height:420px;overflow:auto;font:12px/1.75 var(--f);color:#d9d9df;background:#060607}
+pre.sql .l{display:grid;grid-template-columns:48px 1fr;white-space:pre;min-width:max-content}.sql .g{color:#6a6a73;text-align:right;padding-right:16px;user-select:none}
+.sql .l.fired{background:#222f00;color:#fff}.sql .l.fired .g{color:var(--lime)}.sql .a{color:var(--lime);margin-left:18px;font-style:normal;font-weight:600}
+.rawt{width:100%;border-spacing:0;font-size:12.5px}.rawt th{font:600 10.5px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--nmute);text-align:left;padding:12px 18px;border-bottom:2px solid var(--nline)}
+.rawt td{padding:11px 18px;border-bottom:1px solid #26262b;vertical-align:top;color:#c9c9d0}.rawt td:first-child{font-weight:600;color:#fff;white-space:nowrap}.rawt td:last-child{text-align:right}
+.what{font:600 18px/1.5 var(--f);max-width:31em;margin:16px 0 4px}
+.terms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:52px 0 0;padding:0}.terms div{border-top:2px solid var(--ink);padding-top:12px}.terms dt{font:600 11.5px var(--f);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}.terms dd{margin:0;font-size:13.5px;line-height:1.55;color:#3a3b40}
+.limits{margin-top:30px;border-top:2px solid var(--ink);padding-top:22px;max-width:46em}.limits h3{font:800 22px/1.1 var(--f);letter-spacing:-.045em;margin-bottom:12px}.limits ul{margin:0;padding-left:20px}.limits li{margin:0 0 9px;font-size:14.5px;color:#33343a}
+.foot a{color:inherit;text-decoration:underline;text-underline-offset:4px}
+.views{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}
+.views button{padding:10px 16px;border:2px solid var(--nline);border-radius:6px;font:600 13px var(--f);color:#d6d6dc;background:transparent}.views button:hover{border-color:#8a8a93}
+.views button[aria-selected=true]{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.view[hidden],.follow[hidden],#finding[hidden]{display:none}
+.sys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;margin-bottom:22px}.sys .node{min-height:150px}.sys .node:not(.nx)::after{content:none}
+.sys .gates{grid-column:3/5}.sys .cap{grid-column:1/3;align-self:center;color:var(--nmute);font-size:12.5px;max-width:30em}.sys .ci{grid-column:1/-1;min-height:0}
+.contract{padding:20px 24px;display:grid;gap:16px;align-content:start}.contract dt{font:600 10.5px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--nmute)}.contract dd{margin:4px 0 0;color:#e9e9ec;font-size:14px}
+.dagwrap{overflow-x:auto;border:2px solid var(--nline);border-radius:10px;background:var(--night2);padding:14px 10px 6px;margin-bottom:14px}
+#dag{display:block;width:100%;min-width:780px;height:auto}
+#dag .e{fill:none;stroke:#4a4a53;stroke-width:2;stroke-dasharray:5 4;transition:stroke .3s,opacity .3s}#dag .e.on{stroke:var(--lime);stroke-dasharray:none}#dag .e.off{opacity:.3}
+#dag .el{font:600 10.5px var(--f);fill:#a9a9b2;text-anchor:middle;paint-order:stroke;stroke:var(--night2);stroke-width:5px;transition:opacity .3s}#dag .off .el,#dag .el.off{opacity:.3}
+#dag .n{cursor:pointer;transition:opacity .3s}#dag .n rect{fill:#121216;stroke:var(--nline);stroke-width:2;transition:stroke .2s,fill .2s}#dag .n:hover rect{stroke:#8a8a93}
+#dag .n.sel rect{stroke:var(--lime);fill:#1b1c14}#dag .n.off{opacity:.3}#dag .n:focus{outline:none}#dag .n:focus-visible rect{stroke:#fff;stroke-width:3}
+#dag .n .t{font:600 10.5px var(--f);fill:#fff}#dag .n .s{font:600 10px var(--f);fill:#a9a9b2}#dag .n .k{font:600 10px var(--f);fill:var(--lime)}#dag .n .k.bad{fill:#ff7a62}
+#dag.running [data-c]:not(.ran){opacity:.15}#dag .n.ran rect{stroke:var(--lime)}
+.runbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px}.runbar button{padding:9px 16px;border:2px solid var(--lime);border-radius:6px;background:var(--lime);color:var(--ink);font:800 13px var(--f)}.runbar button:active{transform:translateY(1px)}
+#runnote{color:var(--lime);font-size:13.5px;flex:1;min-width:220px}
+.dec{border:2px solid var(--nline);border-radius:10px;background:var(--night2);padding:24px}.dec>p{color:#c9c9d0;font-size:14px;max-width:64em;margin-bottom:10px}.dec code{font:600 12px var(--f);color:var(--lime)}
+.casc{list-style:none;padding:0;margin:0}.casc li{display:grid;grid-template-columns:30px minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;padding:14px 0;border-top:1px solid #26262b}
+.casc .no{font:800 15px var(--f);color:var(--nmute)}.casc .q b{display:block;color:#fff;font-size:14.5px;margin-bottom:3px}.casc .q code{color:var(--nmute);overflow-wrap:anywhere}
+.casc .bar{height:16px;border:2px solid var(--nline);border-radius:3px;background:#0d0d10;overflow:hidden}.casc .bar i{display:block;height:100%;background:var(--lime);transition:width .5s}
+.casc .bl{font-size:11.5px;color:#a9a9b2;margin-top:5px}.casc .out{font-size:12px;color:#a9a9b2}.casc .out.hit{color:#ff7a62;font-weight:600}.casc .out code{color:#ff7a62}
+.gate{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto auto;gap:14px;align-items:center;margin-top:12px;padding-top:22px;border-top:2px solid var(--nline)}
+.gate .g{border:2px solid var(--nline);border-radius:8px;padding:12px 14px;font-size:13px;color:#c9c9d0}.gate .g.ok{border-color:var(--lime)}.gate .g.bad{border-color:#ff7a62}.gate .g b{display:block;font:800 17px var(--f);color:#fff;margin-bottom:3px}
+.gate .and{font:800 15px var(--f);color:var(--nmute)}.verdict{font:800 26px var(--f);padding:10px 18px;border:2px solid;border-radius:6px;letter-spacing:-.04em;color:var(--ink)}.verdict.release{background:var(--lime);border-color:var(--lime)}.verdict.hold{background:#ff3d1f;border-color:#ff3d1f}
+.dec .after{margin:16px 0 0;font-size:13.5px}
+
+/* proof */
+.proof-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.tilec{background:#fff;border:2px solid var(--ink);border-radius:8px;padding:26px;display:flex;flex-direction:column;gap:14px}
+.tilec h3{font:800 22px/1.1 var(--f);letter-spacing:-.045em}.tilec>p{color:#33343a;font-size:14.5px}
+.tilec details{margin-top:auto;border-top:2px solid var(--ink);padding-top:12px}.tilec summary{font-weight:600;font-size:13px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.tilec summary::-webkit-details-marker{display:none}.tilec summary::after{content:'+';font:800 20px var(--f)}.tilec details[open] summary::after{content:'−'}
+.tilec .inner{padding-top:12px;font-size:12.5px;color:#33343a;overflow:auto}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}.col{display:flex;flex-direction:column;gap:7px;background:var(--tint);border:2px solid var(--ink);border-radius:6px;padding:12px 10px;font-size:11.5px;color:var(--mute)}
+.col>b{font:800 11.5px var(--f);letter-spacing:.04em;color:var(--ink)}.col .rw{font:800 18px/1.1 var(--f);color:var(--ink);letter-spacing:-.05em}.col .rw small{font:400 10.5px var(--f);color:var(--mute);margin-left:3px;letter-spacing:0}
+.hb{height:12px;border:2px solid var(--ink);background:#fff;display:flex;overflow:hidden;border-radius:2px}.hb i{display:block;height:100%;transition:width .8s}.hb .ev{background:var(--ink)}.hb .rp{background:repeating-linear-gradient(45deg,var(--red) 0 3px,#fff 3px 6px)}
+.col .rpn{min-height:3.2em;line-height:1.4}.col .rpn.y{color:var(--red-ink);font-weight:600}.col .nt{font:800 15px var(--f);letter-spacing:-.04em;color:var(--ink);border-top:2px dashed var(--ink);padding-top:8px}.col .nt.h{color:var(--red-ink)}
+.line{font-size:13px;color:#26272b;background:var(--lime-bg);border:2px solid var(--ink);border-radius:6px;padding:10px 12px}.line b{color:var(--ink)}
+.ticks{display:flex;flex-wrap:wrap;gap:4px}.tk{width:20px;height:20px;border-radius:3px;background:var(--lime);border:1.5px solid var(--ink);color:var(--ink);font-size:11px;font-weight:800;display:grid;place-items:center}.tk.u{background:var(--tint);border-color:#9a9ba2;color:var(--mute)}
+.tkr{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;align-items:center;font-size:11.5px}.tkr code{font:600 11px var(--f);color:var(--mute)}
+.big27{display:flex;align-items:baseline;gap:12px}.big27 b{font:800 68px/1 var(--f);letter-spacing:-.07em}.big27 span{color:var(--mute);font-size:13.5px;max-width:15em;line-height:1.4}
+.grid-r{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(6,26px) 40px;gap:8px 6px;align-items:center;font-size:12px}.grid-r .h{font:800 11px var(--f);color:var(--mute);text-align:center}.grid-r .rule{font-weight:600;line-height:1.3}
+.dot{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--lime);border:2px solid var(--ink);color:var(--ink)}.dot.x{background:var(--red)}.dot.t{background:var(--tint);border-color:#9a9ba2;color:var(--mute);font:600 9px var(--f)}
+.score-r{font-weight:800;text-align:right;font-size:13.5px}.grid-r .gap{grid-column:1/-1;height:2px;background:var(--ink)}
+.swap{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;font-size:12.5px}.swap code{font:600 11.5px var(--f);background:var(--tint);border:2px solid var(--ink);padding:6px 9px;border-radius:4px;display:block;text-align:center;overflow-wrap:anywhere}.swap span{font-size:18px;font-weight:800}
+.pillrow{display:flex;gap:6px;flex-wrap:wrap}.pillrow button{padding:5px 12px;border-radius:4px;border:2px solid var(--ink);font:600 12px var(--f);background:#fff}.pillrow button:hover{background:var(--lime-bg)}.pillrow button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px}.tl .grp{grid-column:1/-1;font:800 11px var(--f);margin-top:10px;color:var(--ink);letter-spacing:.04em}
+.tl .c{font:600 9.5px var(--f);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:var(--lime);border:1.5px solid var(--ink);color:var(--ink);align-self:start;white-space:nowrap}.tl .c.u{background:var(--tint);border-color:#9a9ba2;color:var(--mute)}.tl .c.f{background:var(--red)}
+.tl .nm{font:600 11px var(--f);word-break:break-all}.tl .gd{color:var(--mute);margin:1px 0 8px}
+table.mini-t{width:100%;border-spacing:0;font-size:12px}table.mini-t th{font:600 10px var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:right;padding:6px 8px;border-bottom:2px solid var(--ink)}table.mini-t td{text-align:right;padding:8px;border-bottom:1px solid var(--hair);white-space:nowrap}table.mini-t th:first-child,table.mini-t td:first-child{text-align:left}
+.repro{margin-top:30px;background:var(--ink);color:#e9e9ec;border-radius:10px;padding:26px 30px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.repro h3{font:800 22px var(--f);letter-spacing:-.045em;color:#fff}.repro p{color:#b8b8c0;font-size:13.5px;margin-top:4px}.repro pre{margin:0;font:12.5px/1.85 var(--f);color:var(--lime)}
+.copy{background:var(--lime);color:var(--ink);padding:9px 16px;border:2px solid var(--lime);border-radius:5px;font:800 12.5px var(--f)}.copy:hover{background:#fff;border-color:#fff}
+footer{padding:44px 0 56px;border-top:2px solid var(--ink);color:var(--mute);font-size:13px}.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}.foot p{max-width:42em}.foot p+p{margin-top:8px}.stack-chips{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}.stack-chips span{border:2px solid var(--ink);border-radius:4px;padding:3px 10px;font:600 11.5px var(--f);color:var(--ink);background:#fff}
+
+
+.ledger{background:white;border:2px solid;border-radius:8px;padding:24px}
+
+.hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}
+.ledger figcaption,.readout,.actions,.compare{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ledger figcaption,.compare{font-size:13px;color:var(--mute)}
+#status{padding:3px 9px;background:var(--lime);color:black;font-weight:800}
+#status.held{background:var(--red-bg);color:var(--red-ink)}
+.readout{margin:16px 0 4px;font-weight:800;font-size:23px}
+#total{font-size:clamp(32px,4vw,52px);line-height:1.15;letter-spacing:-.06em}
+.track{height:15px;background:var(--tint);margin:12px 0 22px;overflow:hidden}
+#fill{display:block;height:100%;background:var(--ink);transition:width .55s ease;animation:load .7s ease-out;transform-origin:left}
+@keyframes load{from{transform:scaleX(0)}}
+#regions{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#regions div{text-align:center;background:var(--tint);padding:9px 0;font-size:11px;border-radius:4px}
+#regions b{display:block;font-size:13px}
+#regions div:last-child{background:var(--lime);animation:arrive .4s ease}
+#regions .missing:last-child{background:var(--red-bg);color:var(--red-ink)}
+@keyframes arrive{from{transform:translateY(-6px);opacity:.25}}
+#rows{margin:16px 0 0;font-size:13px;line-height:1.7}
+#rows b{display:inline-block;animation:arrive .35s both}
+#rows b:nth-of-type(2){animation-delay:.13s}
+.actions{margin:26px 0 18px;justify-content:flex-start;gap:22px}
+.actions a{font-size:14px;color:inherit}
+.timeline{display:flex;gap:5px;margin-top:22px}
+.timeline button{flex:1;border-top:4px solid var(--hair);text-align:left;font-size:12px;padding:9px 3px;color:var(--mute)}
+.timeline button[aria-pressed=true],.timeline button:hover{border-color:var(--ink);color:var(--ink);font-weight:800}
+.timeline button span{display:block}
+#experiment{margin-top:12px;border-top:1px dashed var(--hair);padding-top:14px;font-size:13px}
+.trial{position:relative;background:var(--tint);height:11px;margin:12px 0 7px}
+.trial:after{content:"";position:absolute;left:90.909%;top:-4px;bottom:-4px;border-left:2px solid}
+.trial i{display:block;height:100%;transition:width .35s,background .35s}
+#experiment label,#experiment input{cursor:pointer;accent-color:black}
+#experiment output{display:block;font-weight:600;margin-top:5px}
+#experiment input{margin:0 6px 0 0}
+@media(max-width:640px){#regions div,#regions b{font-size:10px}.actions{margin:18px 0 12px;gap:14px}.hero h1{font-size:32px;margin:14px 0}.lead{font-size:15px}.hero .kicker{font-size:10px}.actions .btn{padding:12px}.hero-grid{gap:18px}.timeline button{font-size:11px}}
+.hero{padding-bottom:60px}
+.how{padding:65px 0}
+#case{font:inherit;background:var(--night2);color:white;border:1px solid var(--nmute);padding:7px;max-width:100%;border-radius:4px}
+#finding{color:var(--lime);margin:0 0 22px;font-size:15px}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr;gap:22px}
+.terms{grid-template-columns:repeat(2,minmax(0,1fr))}.sys{grid-template-columns:1fr;gap:26px}.sys .gates,.sys .cap,.sys .ci{grid-column:auto}.casc li{grid-template-columns:30px 1fr}.casc li>div:nth-child(n+3){grid-column:2}.gate{grid-template-columns:1fr}.gate .and{display:none}.flow{grid-template-columns:1fr;gap:26px}.node{min-height:0}.node:not(:last-child)::after{right:50%;top:auto;bottom:-26px;width:2px;height:26px;background:repeating-linear-gradient(180deg,#6a6a73 0 5px,transparent 5px 9px)}.detail{grid-template-columns:1fr}.plain{border-right:0;border-bottom:2px solid var(--nline)}.proof-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.terms{grid-template-columns:1fr;margin-top:36px}.what{font-size:15px}.tkr{grid-template-columns:1fr}.col{padding:10px 8px}.col .rw{font-size:15px}.col .rw small{display:none}.col .nt{font-size:13px}body{font-size:15px}.wrap{padding:0 18px}.hero{padding-top:40px}section{padding:56px 0}.top nav a{padding:5px 5px;font-size:11px}.brand span.t{display:none}.ledger{padding:16px}.entry{font-size:12px}.entry b{font-size:17px}.hero-grid>*{min-width:0}.bar{gap:4px}
+.tilec{padding:22px 18px}.grid-r{grid-template-columns:minmax(0,1fr) repeat(6,22px) 34px;gap:8px 3px}.dot{width:22px;height:22px;font-size:11px}.how{padding:64px 0}.repro{padding:22px}.tilec{}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<a class="skip" href="#how">Skip to the pipeline</a>
+<header class="top"><div class="wrap bar"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="t">Revenue Replay</span></div>
+
+<nav aria-label="Sections"><a href="#story">Incident</a><a href="#how">Pipeline</a><a href="#proof">Tests</a></nav></div></header>
+<main>
+<section class="hero" id="story"><div class="wrap">
+<div class="hero-grid"><div>
+<p class="kicker">Data engineering · Synthetic payments</p>
+<p class="what">A data pipeline that decides whether a company’s revenue number is safe to publish. Below, one bad Friday is replayed.</p>
+<div aria-live="polite"><h1 id="headline"></h1>
+<p class="lead" id="lead"></p></div>
+<div class="actions"><button class="btn primary" id="advance"></button><a class="link" href="#how" id="trace">Inspect SQL ↓</a></div>
+<p class="small">Yashwanth · Python / DuckDB / dbt</p></div>
+<figure class="ledger" id="play">
+<figcaption><span id="clock"></span><span id="status"></span></figcaption>
+<div class="readout"><span id="total"></span><span id="delta"></span></div>
+<div class="compare">Net payments <span id="baseline"></span></div>
+<div class="track"><i id="fill"></i></div>
+<div id="regions"></div>
+<div id="rows"></div>
+<div id="experiment" hidden><label><input id="dedup" type="checkbox" checked>Deduplicate by event ID</label><div class="trial" aria-hidden="true"><i id="trialBar"></i></div><output id="estimate" aria-live="polite"></output></div>
+<div class="timeline" role="group" aria-label="Replay checkpoint">
+<button data-time="0">08:00<span>Missing file</span></button>
+<button data-time="1">08:30<span>Delivery</span></button>
+<button data-time="2">08:35<span>Retry</span></button>
+</div></figure></div>
+<dl class="terms" aria-label="Words used on this page"><div><dt>Region</dt><dd>One of five store groups. Each sends one payment file a night.</dd></div><div><dt>Register</dt><dd>A store’s own tally of what it sold, closed before anything goes wrong. Files are checked against it.</dd></div><div><dt>Hold or release</dt><dd>Hold means nothing is published. Release means the number is checked and goes out.</dd></div><div><dt>Checkpoint</dt><dd>A moment when the pipeline looks at whatever has arrived so far. Here, 08:00, 08:30 and 08:35.</dd></div></dl>
+</div></section>
+<section class="how" id="how"><i id="engineering" style="display:block;scroll-margin-top:15px"></i><div class="wrap">
+<header class="sec-head"><p class="kicker">Pipeline</p><h2>How a number earns publication</h2><p>Three views of the same run. Every figure is read from the build, not typed in.</p></header>
+<div class="views" role="tablist" aria-label="View"><button type="button" role="tab" data-v="system">1 · System</button><button type="button" role="tab" data-v="lineage">2 · Data lineage</button><button type="button" role="tab" data-v="decision">3 · Decision logic</button></div>
+<div class="follow" id="follow" hidden><label for="case">Incident</label><select id="case"></select><div class="pills" id="hsteps" role="group" aria-label="Time of day"></div></div>
+<p id="finding" aria-live="polite" hidden></p>
+<div class="view" id="v-system"></div>
+<div class="view" id="v-lineage" hidden><div class="dagwrap"><svg id="dag" role="group" aria-label="Data lineage graph"></svg></div>
+<div class="runbar"><button type="button" id="run">Run this checkpoint ▶</button><span id="runnote" aria-live="polite">Replays the data through the graph, one stage at a time. Click any node to read its SQL.</span></div>
+<div class="detail" id="detail"></div></div>
+<div class="view" id="v-decision" hidden></div>
+</div></section>
+
+<section id="proof"><div class="wrap">
+
+<header class="sec-head"><p class="kicker">Tests and limits</p><h2>A file can arrive incomplete.</h2><p>In case E, West sent 10 of 210 sales. A file count would have cleared it. In case F, West sent an empty file and the register confirmed zero sales. I tested both alongside four other incidents.</p></header>
+<div class="proof-grid" id="proofs"></div>
+<div class="limits"><h3>What I'd change</h3><ul><li>The six cases are built to break specific rules. They show the rules work, not how often real files fail.</li><li>A hold stops everything. The four regions that matched still publish nothing.</li><li>The data is synthetic CSV on disk. A real payment provider would deliver differently, and none of that is modelled.</li></ul></div>
+<div class="repro"><div><h3>Run it yourself</h3><p>Run these commands from the project directory after installing the dependencies.</p></div><pre id="cmd">python pipeline.py
+python -m unittest discover -s checks -v
+python benchmark.py</pre><button class="copy" id="copy" type="button">Copy commands</button></div>
+</div></section>
+</main>
+<footer><div class="wrap foot"><div><p><b>Revenue Replay</b> is a project by Yashwanth, built on synthetic data. Dollar figures are corrected reporting, not money earned or saved. Times are UTC.</p><p>Typeset in Argon, from the Monaspace family by GitHub Next, under the SIL Open Font License 1.1. Subset and renamed for this page.</p></div>
+<div class="stack-chips" aria-label="Built with"><span>Python</span><span>SQL</span><span>DuckDB</span><span>dbt</span><span>GitHub Actions</span></div></div></footer>
+<script>
+const data=__SNAPSHOTS__;
+const E=__ENGINEERING__;
+const $=id=>document.getElementById(id);
+
+const CASES=[...'ABCDEF'],TIMES=['08:00','08:30','08:35'];
+const NAME={A:'Fewer sales',B:'Late file',C:'Late file + fewer sales',D:'More refunds',E:'Partial file',F:'Verified zero'};
+const money=n=>n==null?'-':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n/100);
+const num=x=>x.toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const get=(k,s)=>data.find(d=>d.case_id===k&&d.step===s);
+const rec=(k,s)=>E.steps.find(x=>x.case_id===k&&x.step===s);
+
+const S={key:'C',estep:0,proof:'C',model:'int_reconciliation',part:'dbt',node:null,view:'system'};
+let checkpoint=0,frame;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function compareCopies(){
+ const d=get('C',2),west=d.regions.find(r=>r.region==='West');
+ const extra=(west.receipts-1)*west.observed_cents;
+ const value=d.observed_cents+($('dedup').checked?0:extra);
+ $('trialBar').style.width=100*value/(d.baseline_cents*1.1)+'%';
+ $('trialBar').style.background=$('dedup').checked?'var(--lime)':'var(--red)';
+ $('estimate').textContent=$('dedup').checked
+  ?money(d.observed_cents)+' (−8%) · Each event counts once.'
+  :money(d.observed_cents+extra)+' (+4%) · Counting West twice adds '+money(extra)+'.';
+}
+$('dedup').onchange=compareCopies;
+function replay(step){
+ const d=get('C',step),west=d.regions.find(r=>r.region==='West');
+ const start=get('C',checkpoint).observed_cents;
+ checkpoint=step;
+ $('headline').innerHTML=[
+  'Payments fell 20%.<br><em>Or did they?</em>',
+  'The file arrived.<br><em>Still down 8%.</em>',
+  'Same file twice.<br><em>Still $92,000.</em>'
+ ][step];
+ $('lead').textContent=[
+  'Finance’s report says $80,000 against $100,000 last week. The company has five regional stores, and each sends one payment file a night. West’s file hasn’t arrived, but West’s own sales tally, its register, shows 130 sales. So the drop may be a missing file, not a real fall. The pipeline holds the report.',
+  'West’s file lands and adds $12,000. The other $8,000 is real. West’s register shows 210 sales last Friday and 130 this Friday, at $100 each, and refunds stayed flat.',
+  'The same file arrives again, which happens when systems retry. The pipeline keeps both copies but counts each payment once, dropping 140 duplicate rows. Switch off deduplication below the figures to see a decline turn into a gain.'
+ ][step];
+ $('advance').textContent=['Send West’s file →','Send it again →','Restart replay ↺'][step];
+ $('clock').textContent='Friday · '+TIMES[step]+' UTC';
+ $('status').textContent=['Held','Published','Published · unchanged'][step];
+ $('status').className=step?'':'held';
+ $('baseline').textContent='Last Friday '+money(d.baseline_cents);
+ $('delta').textContent='−'+Math.round(100*(1-d.observed_cents/d.baseline_cents))+'%';
+ $('fill').style.width=(100*d.observed_cents/d.baseline_cents)+'%';
+ cancelAnimationFrame(frame);
+ const began=performance.now();
+ function tick(now){
+  const t=Math.min(1,Math.max(0,(now-began)/550));
+  $('total').textContent=money(start+(d.observed_cents-start)*(1-(1-t)**3));
+  if(t<1)frame=requestAnimationFrame(tick);
+ }
+ if(motion.matches||start===d.observed_cents)$('total').textContent=money(d.observed_cents);
+ else frame=requestAnimationFrame(tick);
+ $('regions').innerHTML=d.regions.map(r=>'<div class="'+(r.receipts?'':'missing')+'">'+esc(r.region)+'<b>'+(r.receipts?money(r.observed_cents):'Missing')+'</b></div>').join('');
+ const kept=west.sales+west.refunds;
+ $('rows').innerHTML=step?'West · <b>'+num(kept+west.ignored_rows)+' rows in</b> → <b>'+num(kept)+' kept</b><br>'+money(west.gross_cents)+' sales − '+money(west.refund_cents)+' refunds':'West · <b>0 rows in</b> / '+(west.control_sales+west.control_refunds)+' expected<br>Waiting for the payment file.';
+ $('experiment').hidden=step!==2;
+ $('dedup').checked=true;compareCopies();
+ document.querySelectorAll('[data-time]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.time===step));
+}
+$('advance').onclick=()=>inspect('C',(checkpoint+1)%3);
+$('trace').onclick=()=>inspect('C',checkpoint);
+$('case').innerHTML=CASES.map(k=>'<option value="'+k+'">'+k+' · '+NAME[k]+'</option>').join('');
+function inspect(k,step){
+ if(k==='C')replay(step);
+ S.key=k;S.estep=step;
+ S.model=step===2?'stg_events':step===1?'mart_incidents':'int_reconciliation';
+ S.node=null;if(S.view==='system')S.view='lineage';
+ $('case').value=k;
+ renderHow();
+}
+$('case').onchange=e=>inspect(e.target.value,0);
+document.querySelectorAll('[data-time]').forEach(a=>a.onclick=()=>inspect('C',+a.dataset.time));
+/* under the hood */
+const layerName={raw:'sources',stg:'staging',int:'intermediate',mart:'mart'};
+const PLAIN={
+ raw:['Collect','Python loads payment files and separate register totals for five regions. Nothing is changed here. Repeats are kept as delivered, so the record of what arrived stays complete.'],
+ stg_events:['Clean','One row per event ID per day within a case. A resent file’s repeats are dropped, so a payment can’t count twice.'],
+ int_reconciliation:['Reconcile','Each region and day is compared with that store’s register. Counts and dollars both have to agree. Five regions across two Fridays give ten checks. Highlighted SQL shows which checks matched.'],
+ mart_incidents:['Decide','Release only if all five regions match on both Fridays. Otherwise hold and publish nothing.'],
+ mart_net_payments:['Publish','The reporting view reads only the latest checkpoint. A hold leaves the case out instead of falling back to an earlier amount.']};
+function notes(name,r){
+ const dups=r.delivered-r.canonical;
+ if(name==='stg_events')return t=>/where p\.batch <= s\.step/.test(t)?{text:num(r.delivered)+' rows visible at this checkpoint',fired:1}:/where seq = 1/.test(t)?{text:'keep '+num(r.canonical)+', drop '+num(dups),fired:1}:null;
+ if(name==='int_reconciliation')return t=>{const m=t.match(/then '(\w+)'|else '(\w+)'/);if(!m)return null;const n=r.branches[m[1]||m[2]]||0;return{text:n+' region-day'+(n===1?'':'s'),fired:n>0}};
+ if(name==='mart_incidents')return t=>/if\(baseline_pass and current_pass, 'release'/.test(t)?{text:r.decision,fired:1}:null;
+ if(name==='mart_net_payments')return t=>/where decision = 'release'/.test(t)?{text:r.decision==='release'?'1 row':'0 rows at this checkpoint',fired:r.decision==='release'}:null;
+ return()=>null;
+}
+document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;renderHow()});
+function syncView(){
+ document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===S.view));
+ ['system','lineage','decision'].forEach(v=>$('v-'+v).hidden=v!==S.view);
+ $('follow').hidden=$('finding').hidden=S.view==='system';
+}
+function renderSystem(){
+ const P=E.arch.parts,dbtPass=E.dbt_tests.filter(t=>t.status==='pass').length;
+ const pay=E.raw.find(t=>t.name==='raw.payment').rows;
+ const ev={fixtures:[new Set(data.map(d=>d.case_id)).size+' cases','3 deliveries each'],ingest:[num(pay)+' rows','loaded in one transaction'],duckdb:[E.raw.length+' raw tables',E.models.length+' models built beside them'],
+  dbt:[E.models.length+' models',E.dbt_tests.length+' tests inside the build'],gates:[dbtPass+'/'+E.dbt_tests.length+' pass',E.py_tests.length+' Python tests'],report:[E.steps.length+' checkpoints','each with its own digest'],ci:[E.arch.ci.length+' commands','on every push']};
+ const part=id=>{const p=P.find(x=>x.id===id),e=ev[id];return `<button type="button" class="node ${['fixtures','ingest','duckdb','dbt'].includes(id)?'nx':''} ${id}" data-p="${id}" aria-pressed="${id===S.part}"><span class="v">${esc(p.name)}</span><code>${esc(p.files.join(', ')||'build/*.duckdb')}</code><span class="big">${esc(e[0])}</span><span class="sub">${esc(e[1])}</span></button>`};
+ const p=P.find(x=>x.id===S.part);
+ const right=S.part==='ci'?`<div class="code"><div class="file"><span>what CI runs</span><span>${esc(p.files[0])}</span></div><pre class="sql" tabindex="0" aria-label="CI commands">${E.arch.ci.map((c,i)=>`<div class="l"><span class="g">${i+1}</span><span>$ ${esc(c)}</span></div>`).join('')}</pre></div>`
+  :`<div class="code"><div class="file"><span>contract</span><span>${esc(p.files.join(', ')||'in the database file')}</span></div><dl class="contract"><div><dt>Takes in</dt><dd>${esc(p.inputs)}</dd></div><div><dt>Produces</dt><dd>${esc(p.outputs)}</dd></div><div><dt>Stops the run when</dt><dd>${esc(p.stops)}</dd></div></dl></div>`;
+ $('v-system').innerHTML=`<div class="sys">${['fixtures','ingest','duckdb','dbt','report'].map(part).join('')}<p class="cap">A failing gate stops the run before any report is written.</p>${part('gates').replace('class="node ','class="node gates ')}${part('ci').replace('class="node ','class="node ci ')}</div>
+ <div class="detail"><div class="plain"><p class="kicker" style="color:var(--nmute)">component</p><h3>${esc(p.name)}</h3><p>${esc(p.job)}</p></div>${right}</div>`;
+ $('v-system').querySelectorAll('.node').forEach(b=>b.onclick=()=>{S.part=b.dataset.p;renderSystem();$('v-system').querySelector(`[data-p="${S.part}"]`).focus({preventScroll:true})});
+}
+let runT=[];
+function drawDag(r,cards){
+ const W=140,H=64,GX=217,Y0=40,GY=84,N={},srcs=[],edges=[];
+ E.models.forEach(m=>m.parents.forEach(p=>{if(p.startsWith('raw.')&&!srcs.includes(p))srcs.push(p)}));
+ srcs.forEach((id,i)=>N[id]={id,c:0,y:Y0+i*GY,parents:[]});
+ E.models.forEach((m,i)=>{N[m.name]={id:m.name,c:i+1,parents:m.parents,m,y:m.parents.reduce((a,p)=>a+N[p].y,0)/m.parents.length};m.parents.forEach(p=>edges.push([p,m.name]))});
+ const up=id=>N[id].parents.flatMap(p=>[p,...up(p)]),down=id=>Object.values(N).filter(n=>n.parents.includes(id)).flatMap(n=>[n.id,...down(n.id)]);
+ if(S.model==='raw'&&!S.node)S.node=srcs[0];
+ const sel=S.model==='raw'?S.node:S.model,lin=new Set([sel,...up(sel),...down(sel)]);
+ const lab={'raw.payment>stg_events':num(r.delivered)+' rows','stg_events>int_reconciliation':num(r.canonical)+' events','raw.receipt>int_reconciliation':r.files+' files','raw.expected>int_reconciliation':r.region_days+' owed','raw.control>int_reconciliation':r.region_days+' registers','int_reconciliation>mart_incidents':(r.branches.matched||0)+'/'+r.region_days+' match','mart_incidents>mart_net_payments':r.decision};
+ const eh=edges.map(([a,b])=>{const x1=N[a].c*GX+W,y1=N[a].y,x2=N[b].c*GX,y2=N[b].y,xm=(x1+x2)/2,on=lin.has(a)&&lin.has(b);
+  return `<g class="${on?'':'off'}" data-c="${N[b].c}"><path class="e ${on?'on':''}" d="M${x1},${y1} C${xm},${y1} ${xm},${y2} ${x2},${y2}"/><text class="el" x="${xm}" y="${(y1+y2)/2-6}">${esc(lab[a+'>'+b]||'')}</text></g>`}).join('');
+ const nh=Object.values(N).map(n=>{const raw=n.c===0,id=n.id,pass=raw?0:n.m.tests.filter(x=>E.dbt_tests.find(d=>d.name===x).status==='pass').length,tot=raw?0:n.m.tests.length;
+  const sub=raw?num(E.raw.find(t=>t.name===id).rows)+' rows':cards[id][0],mid=raw?'raw':id;
+  return `<g class="n ${id===sel?'sel':''} ${lin.has(id)?'':'off'}" data-id="${id}" data-c="${n.c}" role="button" tabindex="0" aria-pressed="${id===sel}" aria-label="${esc(id)}, ${esc(sub)}" transform="translate(${n.c*GX},${n.y-H/2})"><rect width="${W}" height="${H}" rx="8"/><text class="t" x="10" y="22">${esc(id)}</text><text class="s" x="10" y="39">${esc(sub)}</text>${tot?`<text class="k ${pass<tot?'bad':''}" x="10" y="54">${pass<tot?'✗':'✓'} ${pass}/${tot} tests</text>`:''}</g>`}).join('');
+ $('dag').setAttribute('viewBox','0 0 1008 '+(Y0+(srcs.length-1)*GY+H/2+12));$('dag').classList.remove('running');
+ $('dag').innerHTML=eh+nh;
+ const pick=g=>{const id=g.dataset.id;S.model=id.startsWith('raw.')?'raw':id;S.node=id.startsWith('raw.')?id:null;renderHow();$('dag').querySelector(`[data-id="${id}"]`).focus({preventScroll:true})};
+ $('dag').querySelectorAll('.n').forEach(g=>{g.onclick=()=>pick(g);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g)}}});
+ const dups=r.delivered-r.canonical,held=r.decision==='hold',say=[
+  `Collect: ${num(r.delivered)} rows arrived in ${r.files} files.`,
+  `Clean: staging keeps ${num(r.canonical)} events and drops ${num(dups)} repeats.`,
+  `Reconcile: ${r.branches.matched||0} of ${r.region_days} region-days match their register.`,
+  `Decide: ${r.decision}.`,
+  `Publish: ${held?'nothing leaves the pipeline.':money(r.published_cents)+' is published.'}`];
+ $('run').onclick=()=>{runT.forEach(clearTimeout);runT=[];const g=$('dag'),step=motion.matches?0:900;g.classList.add('running');g.querySelectorAll('.ran').forEach(e=>e.classList.remove('ran'));
+  say.forEach((s,c)=>runT.push(setTimeout(()=>{g.querySelectorAll(`[data-c="${c}"]`).forEach(e=>e.classList.add('ran'));$('runnote').textContent=s},c*step)));
+  runT.push(setTimeout(()=>g.classList.remove('running'),say.length*step))};
+}
+function renderDecision(r){
+ const d=get(S.key,S.estep),total=r.region_days,held=r.decision==='hold';let left=total;
+ const rows=E.cascade.map((c,i)=>{const n=r.branches[c.verdict]||0;left-=n;const who=r.blockers.filter(b=>b.result===c.verdict).map(b=>b.region+' '+b.day).join(', ');
+  return `<li><span class="no">${i+1}</span><div class="q"><b>${esc(c.question)}</b><code>when ${esc(c.predicate)}</code></div><div><div class="bar" role="img" aria-label="${left} of ${total} region-days continue"><i style="width:${100*left/total}%"></i></div><div class="bl">${left} of ${total} continue</div></div><div class="out ${n?'hit':''}">${n?`${n} stop here as <code>${c.verdict}</code>${who?'<br>'+esc(who):''}`:'none stop here'}</div></li>`}).join('');
+ const cm=d.matched,bm=(r.branches.matched||0)-cm,gate=(ok,name,n)=>`<div class="g ${ok?'ok':'bad'}"><b>${ok?'✓':'✗'} ${name}</b>${n} of 5 regions match</div>`;
+ $('v-decision').innerHTML=`<div class="dec"><p>${total} region-days (5 regions, 2 Fridays) answer the same questions in the same order. The first failure sets the verdict, so a missing file never shows up as zero sales. The order is the <code>case</code> expression in <code>models/int_reconciliation.sql</code>, read at build time.</p>
+ <ol class="casc">${rows}<li><span class="no">✓</span><div class="q"><b>Everything agrees</b><code>else 'matched'</code></div><div><div class="bar"><i style="width:${100*left/total}%"></i></div><div class="bl">${left} of ${total} matched</div></div><div class="out">${left===total?'all clear':'the rest are blocked above'}</div></li></ol>
+ <div class="gate">${gate(d.baseline_pass,'Last Friday',bm)}<span class="and">AND</span>${gate(d.current_pass,'This Friday',cm)}<span class="and">→</span><span class="verdict ${r.decision}">${r.decision.toUpperCase()}</span></div>
+ <p class="after"><code>if(baseline_pass and current_pass, 'release', 'hold')</code> in <code>mart_incidents</code>. ${held?'<code>mart_net_payments</code> reads only the latest checkpoint, so a hold publishes nothing. It never falls back to an earlier number.':'<code>mart_net_payments</code> publishes '+money(r.published_cents)+' from this checkpoint.'}</p></div>`;
+}
+function renderHow(){
+ syncView();renderSystem();
+ const k=S.key,r=rec(k,S.estep),held=r.decision==='hold',dups=r.delivered-r.canonical;
+ const blocked=r.blockers.map(b=>b.region+' '+b.day+', '+b.result.replace('_',' ')).join('; ');
+
+ const reason={A:'200 fewer sales at the same average price.',B:'West’s file was late.',C:'West recorded 80 fewer sales.',D:'Refunds rose by $20,000.',E:'The first West file contained only 10 of 210 sales.',F:'West’s register confirms zero activity.'};
+ $('finding').textContent=held?money(r.observed_cents)+' observed · Report held. '+(k==='E'?reason.E:'West’s file is missing.'):money(r.published_cents)+' published · '+reason[k]+(dups?' '+num(dups)+' duplicate rows excluded.':'');
+ $('hsteps').innerHTML=[0,1,2].map(s=>'<button type="button" data-s="'+s+'" aria-pressed="'+(s===S.estep)+'">'+TIMES[s]+'</button>').join('');
+
+ $('hsteps').querySelectorAll('button').forEach(b=>b.onclick=()=>{inspect(k,+b.dataset.s);$('hsteps').querySelector('[aria-pressed=true]').focus({preventScroll:true})});
+ const cards={
+  raw:[num(r.delivered)+' rows','from '+r.files+' files, kept as delivered',''],
+  stg_events:[num(r.canonical)+' events',dups?num(dups)+' repeats dropped':'no repeats to drop',''],
+  int_reconciliation:[(r.branches.matched||0)+' of '+r.region_days,blocked?'region-days match. Blocked: '+blocked:'region-days match their register',blocked?'stop':'go'],
+  mart_incidents:[held?'Hold':'Release',held?'Both Fridays must match in all five regions':'Both Fridays passed',held?'stop':'go'],
+  mart_net_payments:[held?'Nothing':money(r.published_cents),held?'Nothing is published at this checkpoint':'published at this checkpoint',held?'stop':'go']};
+ drawDag(r,cards);renderDecision(r);
+ let code,tags='';
+ if(S.model==='raw')code='<div class="file"><span>Source tables</span><span>'+num(E.raw.reduce((a,t)=>a+t.rows,0))+' rows in all</span></div><table class="rawt"><thead><tr><th>Table</th><th>One row per</th><th>Job</th><th style="text-align:right">Rows</th></tr></thead><tbody>'+E.raw.map(t=>'<tr><td>'+t.name+'</td><td>'+esc(t.grain)+'</td><td>'+esc(t.job)+'</td><td>'+num(t.rows)+'</td></tr>').join('')+'</tbody></table>';
+ else{const m=E.models.find(x=>x.name===S.model),note=notes(S.model,r);
+  const lines=m.sql.replace(/\n$/,'').split('\n').map((t,i)=>{const a=note(t);return '<div class="l'+(a&&a.fired?' fired':'')+'"><span class="g">'+(i+1)+'</span><span>'+esc(t)+(a?'<i class="a">← '+esc(a.text)+'</i>':'')+'</span></div>'}).join('');
+  code='<div class="file"><span>'+m.file+'</span><span>reads '+m.parents.join(', ')+'</span></div><pre class="sql" tabindex="0" aria-label="SQL for '+m.name+'">'+lines+'</pre>';
+  tags='<div class="tags"><span>Guarded by <code>'+m.tests.length+' data test'+(m.tests.length===1?'':'s')+'</code></span></div>';}
+ $('detail').innerHTML='<div class="plain"><p class="kicker" style="color:var(--nmute)">'+(S.model==='raw'?'sources':layerName[E.models.find(m=>m.name===S.model).layer])+'</p><h3>'+PLAIN[S.model][0]+'</h3><p>'+PLAIN[S.model][1]+'</p>'+tags+'<button class="dl" id="dl" type="button">Download this checkpoint as JSON ↓</button></div><div class="code">'+code+'</div>';
+ $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(get(k,S.estep),null,2)],{type:'application/json'}));a.download='evidence-'+k+'-'+S.estep+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+ const hit=$('detail').querySelector('pre.sql .l.fired');if(hit)hit.parentNode.scrollTop=Math.max(0,hit.offsetTop-110);
+}
+
+/* proof */
+const RULEWHY={'Release if every file arrived':'Fooled when a file arrives but is incomplete.','Also require nonzero activity':'Also treats a real zero as an error.','Reconcile counts and amounts':'Compares each file with its register.'};
+function renderProof(){
+ const pk=S.proof,rs=[0,1,2].map(s=>rec(pk,s)),mx=Math.max(...rs.map(x=>x.delivered)),a=rs[1],z=rs[2];
+ const cols=rs.map((x,s)=>{const rp=x.delivered-x.canonical;return '<div class="col"><b>'+TIMES[s]+'</b><span class="rw">'+num(x.delivered)+'<small>rows</small></span><div class="hb" role="img" aria-label="'+num(x.canonical)+' events, '+num(rp)+' repeats"><i class="ev" style="width:'+(100*x.canonical/mx)+'%"></i><i class="rp" style="width:'+(100*rp/mx)+'%"></i></div><span class="rpn'+(rp?' y':'')+'">'+(rp?num(rp)+' repeats recognized and dropped':'no repeats yet')+'</span><span class="nt'+(x.published_cents==null?' h':'')+'">'+(x.published_cents==null?'held':money(x.published_cents))+'</span></div>'}).join('');
+ const sameNet=z.digest===a.digest;
+ const dbtPass=E.dbt_tests.filter(t=>t.status==='pass').length,total=E.dbt_tests.length+E.py_tests.length;
+ const dbtRows=E.models.map(m=>{const ts=E.dbt_tests.filter(t=>t.models.includes(m.name));return ts.length?'<div class="grp">'+m.name+'</div>'+ts.map(t=>'<span class="c '+(t.status==='pass'?'':'f')+'">'+(t.status==='pass'?'passed':esc(t.status))+'</span><div><div class="nm">'+t.name+'</div><div class="gd">'+esc(t.guard)+'</div></div>').join(''):''}).join('');
+ const pyRows=E.py_tests.map(t=>'<span class="c u">unit</span><div><div class="nm">'+t.file+' · '+t.name+'</div><div class="gd">'+esc(t.guard)+'</div></div>').join('');
+ const B=E.benchmark,cs=Object.keys(B.expected),L=E.limit;
+ const grid='<span></span>'+cs.map(c=>'<span class="h">'+c+'</span>').join('')+'<span></span><span class="rule" style="color:var(--mute);font-size:12.5px">Should we release?</span>'+cs.map(c=>'<span class="dot t">'+(B.expected[c]==='release'?'send':'hold')+'</span>').join('')+'<span></span><span class="gap"></span>'+
+  B.rules.map(x=>'<span class="rule">'+x.rule+'</span>'+cs.map(c=>'<span class="dot '+(x.cells[c].right?'':'x')+'" role="img" aria-label="'+c+': '+(x.cells[c].right?'right':'wrong')+'">'+(x.cells[c].right?'✓':'✗')+'</span>').join('')+'<span class="score-r">'+x.correct+'/6</span>').join('');
+ const best=B.rules[B.rules.length-1],others=B.rules.slice(0,-1).map(x=>x.correct).join(' and ');
+ $('proofs').innerHTML=
+ '<article class="tilec"><h3>Sent twice, counted once</h3><p>Staging groups events by day and event ID within each case. Only the first copy counts.</p><div class="pillrow" role="group" aria-label="Case">'+['B','C','E'].map(c=>'<button type="button" data-p="'+c+'" aria-pressed="'+(c===pk)+'">Case '+c+'</button>').join('')+'</div><div class="cols">'+cols+'</div>'+
+ '<p class="line">By 08:35, <b>'+num(z.delivered-a.delivered)+' more rows</b> arrived. The published total moved <b>'+money(z.observed_cents-a.observed_cents)+'</b>. '+(sameNet?'Output digest identical.':'The output differs. Investigate.')+'</p>'+
+ '<details><summary>Show the numbers</summary><div class="inner"><table class="mini-t"><thead><tr><th>Time</th><th>Rows</th><th>Events</th><th>Repeats</th><th>Digest</th></tr></thead><tbody>'+rs.map((x,s)=>'<tr><td>'+TIMES[s]+'</td><td>'+num(x.delivered)+'</td><td>'+num(x.canonical)+'</td><td>'+num(x.delivered-x.canonical)+'</td><td style="font-family:var(--mono)">'+x.digest+'</td></tr>').join('')+'</tbody></table><p style="margin-top:10px">The digest hashes the decision, published amount, net, counts and cents. Same digest, same answer.</p></div></details></article>'+
+ '<article class="tilec"><h3>Every decision is tested</h3><div class="big27"><b>'+total+'</b><span>'+E.dbt_tests.length+' data tests and '+E.py_tests.length+' unit tests.</span></div><p>All '+dbtPass+' of '+E.dbt_tests.length+' data tests passed in this build. Each one says in plain words what it protects.</p>'+
+ '<div class="tkr">'+E.models.filter(m=>E.dbt_tests.some(q=>q.models.includes(m.name))).map(m=>'<code>'+m.name+'</code><span class="ticks">'+E.dbt_tests.filter(q=>q.models.includes(m.name)).map(q=>'<span class="tk'+(q.status==='pass'?'':' u')+'" title="'+esc(q.name)+'">'+(q.status==='pass'?'✓':'!')+'</span>').join('')+'</span>').join('')+'<code>python unit tests</code><span class="ticks">'+E.py_tests.map(q=>'<span class="tk u" title="'+esc(q.name)+'">✓</span>').join('')+'</span></div><p class="small" style="margin-top:2px">One square is one check. Green passed in this build. Grey unit tests run separately and in CI.</p>'+
+ '<details><summary>Read what each check protects</summary><div class="inner"><div class="tl">'+dbtRows+'<div class="grp">python unit tests</div>'+pyRows+'</div></div></details></article>'+
+ '<article class="tilec"><h3>Three release rules</h3><p>Each column is one synthetic incident. A cross marks a wrong release or hold.</p><div class="grid-r">'+grid+'</div>'+
+ '<p class="line"><b>'+esc(best.rule)+'</b> gets '+best.correct+' of 6. The simpler rules get '+others+'.</p><details><summary>What the rules do</summary><div class="inner">'+B.rules.map(x=>'<p style="margin-bottom:8px"><b>'+esc(x.rule)+'.</b> '+(RULEWHY[x.rule]||'')+'</p>').join('')+'<p>These are six designed test cases, not production accuracy.</p></div></details></article>'+
+ '<article class="tilec"><h3>What it can’t catch</h3><p>Rename one payment, keep its amount, and the totals still agree. The pipeline doesn’t see it. Measured on a throwaway copy of the database.</p><div class="swap"><code>'+esc(L.event)+'</code><span>→</span><code>'+esc(L.replacement)+'</code></div>'+
+ '<p class="line">Before: <b>'+L.before.decision+' at '+money(L.before.published_cents)+'</b>. After: <b>'+L.after.decision+' at '+money(L.after.published_cents)+'</b>. Nothing flagged.</p>'+
+ '<p>The register compares counts and dollars, so an equal-value swap passes. A manifest keyed by event ID would catch it. </p></article>';
+ $('proofs').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const open=[...$('proofs').querySelectorAll('details')].map(x=>x.open);S.proof=b.dataset.p;renderProof();$('proofs').querySelectorAll('details').forEach((x,i)=>x.open=open[i]);$('proofs').querySelector('[data-p="'+S.proof+'"]').focus({preventScroll:true})});
+}
+
+$('copy').onclick=async e=>{try{await navigator.clipboard.writeText($('cmd').textContent);e.target.textContent='Copied'}catch(_){e.target.textContent='Select and copy'}setTimeout(()=>e.target.textContent='Copy commands',1800)};
+
+/* nav highlight */
+const links=[...document.querySelectorAll('.top nav a')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+
+['story','how','proof'].forEach(id=>io.observe($(id)));
+inspect('C',0);S.view='system';renderHow();renderProof();
+if(location.hash){const t=$(location.hash.slice(1));if(t)setTimeout(()=>t.scrollIntoView(),60)}
+</script></body></html>

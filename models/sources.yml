@@ -1,0 +1,13 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: expected
+        description: Regional file schedule, independent of the actual landing directory.
+      - name: receipt
+        description: One row per delivered file with its checksum, including empty files.
+      - name: payment
+        description: One row per event delivery. Retransmissions are intentionally preserved.
+      - name: control
+        description: Register close by store region, generated before any delivery faults.

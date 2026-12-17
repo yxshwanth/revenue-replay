@@ -1,0 +1,8 @@
+name: revenue_replay
+version: '1.0.0'
+config-version: 2
+profile: revenue_replay
+require-dbt-version: [">=2.0.0", "<3.0.0"]
+models:
+  revenue_replay:
+    +materialized: view

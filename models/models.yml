@@ -1,0 +1,27 @@
+version: 2
+models:
+  - name: stg_events
+    description: One economic event per simulation, day, checkpoint and event ID. Conflicts are preserved as flags.
+    columns:
+      - name: event_id
+        data_tests: [not_null]
+  - name: int_reconciliation
+    description: One region per simulation, business day and checkpoint. Compare files, counts and USD cents.
+    columns:
+      - name: check_result
+        data_tests: [not_null]
+  - name: mart_incidents
+    description: Diagnostic snapshots including held figures. Both dates must pass before effects are visible.
+    columns:
+      - name: decision
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['release', 'hold']
+  - name: mart_net_payments
+    description: Latest certified results only. Diagnostic values are deliberately absent.
+    columns:
+      - name: case_id
+        data_tests: [unique, not_null]
+      - name: net_payment_cents
+        data_tests: [not_null]

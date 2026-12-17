@@ -1,0 +1,7 @@
+revenue_replay:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: build/payments.duckdb
+      threads: 2
